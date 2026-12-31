@@ -1,0 +1,21 @@
+name: Offline lab checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  standard-library:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, record and verify offline
+        shell: bash
+        run: |
+          export HARNESS_LAB_TEMP="$RUNNER_TEMP/agent-harness-lab-tmp"
+          mkdir -p "$HARNESS_LAB_TEMP"
+          export TMPDIR="$HARNESS_LAB_TEMP" TMP="$HARNESS_LAB_TEMP" TEMP="$HARNESS_LAB_TEMP"
+          python3 -B -X pycache_prefix="$TMPDIR" -m py_compile run_all.py harness_lab/*.py tests/*.py
+          python3 -B run_all.py
+          python3 -B -m unittest discover -s tests -p 'test_lab*.py' -v
+          python3 -B -m unittest discover -s tests -p 'test_timemachine.py' -v
